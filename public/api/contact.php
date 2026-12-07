@@ -21,6 +21,16 @@
  *                       own address)
  *   GOOGLE_SHEETS_WEB_APP_URL, GOOGLE_SHEETS_SECRET
  *                       optional, the Google Sheet's Apps Script web app (see sheets.php)
+ *
+ * Every valid lead is also handed to the lead automation backend (server/,
+ * POST /api/leads), which stores it in MongoDB and sends the customer their
+ * PDF. This is extra: the email and the sheet above work exactly as before,
+ * the visitor's answer never depends on the backend, and it is skipped
+ * unless both settings are present:
+ *   LEADS_API_URL       the backend's address, e.g. https://api.axamp.com (https only)
+ *   LEADS_API_KEY       the backend's INGEST_API_KEY
+ * They are read from axamp-lead-api.php in the folder ABOVE the website
+ * (outside public_html, so no visitor can ever open it), or from config.php.
  */
 
 require __DIR__ . '/sheets.php';
@@ -51,6 +61,71 @@ function clean($value, $max = 200)
 function esc($value)
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+/* ── The lead automation backend ──────────────────────────────────── */
+
+// [url, key] — both '' when forwarding is not set up
+function lead_api_settings($config)
+{
+    $file = dirname(__DIR__, 2) . '/axamp-lead-api.php';
+    $private = [];
+    if (is_file($file)) {
+        // A mistake in that file must never break the contact form: it only turns forwarding off
+        try {
+            $private = require $file;
+        } catch (Throwable $e) {
+            error_log('Lead API: could not read axamp-lead-api.php: ' . $e->getMessage());
+            return ['', ''];
+        }
+    }
+    $all = array_merge(is_array($private) ? $private : [], $config);
+    $url = rtrim(setting($all, 'LEADS_API_URL'), '/');
+    $key = setting($all, 'LEADS_API_KEY');
+    // The key only ever travels over https (plain http is allowed to this machine, for testing)
+    if ($url !== '' && !preg_match('#^https://#i', $url) && !preg_match('#^http://(127\.0\.0\.1|localhost)(:\d+)?$#i', $url)) {
+        error_log('Lead API: LEADS_API_URL must start with https://');
+        return ['', ''];
+    }
+    return [$url, $key];
+}
+
+// One POST to the backend, tried twice on a network or server error with the same
+// Idempotency-Key, so a retry can never make two leads. Returns true once it is saved.
+function lead_api_forward($url, $key, $lead)
+{
+    $payload = json_encode($lead, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    if ($payload === false) {
+        error_log('Lead API: could not encode the lead');
+        return false;
+    }
+    $idempotencyKey = 'php-' . bin2hex(random_bytes(16));
+    $status = 0;
+    $response = false;
+    $curlError = '';
+    for ($attempt = 1; $attempt <= 2; $attempt++) {
+        $ch = curl_init($url . '/api/leads');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $key, 'Idempotency-Key: ' . $idempotencyKey],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 10,
+        ]);
+        $response = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $curlError = curl_error($ch);
+        if ($status === 200 || $status === 201) {
+            return true;
+        }
+        // A refusal (bad key, invalid data) won't change on a second try
+        if ($response !== false && $status < 500 && $status !== 429) {
+            break;
+        }
+    }
+    error_log('Lead API: ' . ($curlError !== '' ? $curlError : $status . ' ' . substr((string) $response, 0, 300)));
+    return false;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -115,6 +190,44 @@ if ($name === '' || strlen($digits) < 10 || strlen($digits) > 13) {
 }
 if (!preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/', $email)) {
     reply(400, ['success' => false, 'message' => 'Please add a valid email address.']);
+}
+
+// Hand the lead to the backend too — after the visitor has had their answer, so they never wait for it
+list($leadApiUrl, $leadApiKey) = lead_api_settings($config);
+if ($leadApiUrl !== '' && $leadApiKey !== '') {
+    $forward = [
+        'name' => $name,
+        'phone' => $phone,
+        'email' => $email,
+        'business' => $business,
+        'industry' => $industry,
+        'budget' => $budget,
+        'method' => $method,
+        'message' => $message,
+        'source' => $source,
+        'needs' => $needs,
+        'report' => $report,
+        'submittedAt' => date('c'),
+        'request' => [
+            'receivedVia' => 'contact-php',
+            'ip' => clean($_SERVER['REMOTE_ADDR'] ?? '', 64),
+            'userAgent' => clean($_SERVER['HTTP_USER_AGENT'] ?? '', 300),
+            'referer' => clean($_SERVER['HTTP_REFERER'] ?? '', 500),
+        ],
+    ];
+    ignore_user_abort(true);
+    register_shutdown_function(function () use ($leadApiUrl, $leadApiKey, $forward) {
+        if (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
+        } elseif (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        }
+        try {
+            lead_api_forward($leadApiUrl, $leadApiKey, $forward);
+        } catch (Throwable $e) {
+            error_log('Lead API: ' . $e->getMessage());
+        }
+    });
 }
 
 $emailOn = $apiKey !== '';

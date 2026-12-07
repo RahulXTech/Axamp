@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 
+import { forwardLead } from "./_leadApi.js";
 import { appendLead, sheetConfigured } from "./_sheets.js";
 
 /*
@@ -21,6 +22,9 @@ import { appendLead, sheetConfigured } from "./_sheets.js";
  *                       own address)
  *   GOOGLE_SHEETS_WEB_APP_URL, GOOGLE_SHEETS_SECRET
  *                       optional, the Google Sheet's Apps Script web app (see api/_sheets.js)
+ *   LEADS_API_URL, LEADS_API_KEY
+ *                       optional, also hand every valid lead to the lead automation
+ *                       backend (see api/_leadApi.js); the reply never waits for it
  */
 
 const TO = (process.env.CONTACT_TO_EMAIL || "info@axamp.com")
@@ -92,6 +96,28 @@ export default async function handler(req, res) {
   if (!EMAIL_RE.test(email)) {
     return res.status(400).json({ success: false, message: "Please add a valid email address." });
   }
+
+  // Hand the lead to the backend too, without making the visitor wait (a no-op unless it is set up)
+  void forwardLead({
+    name,
+    phone,
+    email,
+    business,
+    industry,
+    budget,
+    method,
+    message,
+    source,
+    needs,
+    report,
+    submittedAt: new Date().toISOString(),
+    request: {
+      receivedVia: "node-api",
+      ip: clean(req.headers?.["x-forwarded-for"]?.split(",")[0] || req.socket?.remoteAddress, 64),
+      userAgent: clean(req.headers?.["user-agent"], 300),
+      referer: clean(req.headers?.referer, 500),
+    },
+  });
 
   const emailOn = Boolean(process.env.RESEND_API_KEY);
   const sheetOn = report.length > 0 && sheetConfigured();

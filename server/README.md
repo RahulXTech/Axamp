@@ -109,3 +109,49 @@ Change `~/axamp-api` to wherever the server folder is uploaded. It must be outsi
 Off by default (`SHEETS_SYNC_ENABLED=false`): the website's `contact.php` still writes the row itself.
 
 When switched on, the worker writes the same row through the same Apps Script web app, column for column. Before switching it on, turn off contact.php's own Sheet write, or every lead gets two rows.
+
+## Connecting the website
+
+The website's contact handler, `public/api/contact.php` on Hostinger (and its Node twin `api/contact.js` for `npm run dev`), also hands every valid lead to `POST /api/leads`. This is extra:
+- The team notification email and the Google Sheet row work exactly as before.
+- The visitor's answer never depends on the backend. The lead is forwarded after the answer has been sent.
+- A forward that fails is tried once more with the same `Idempotency-Key`, so it can never make two leads, and the error goes to the PHP error log.
+
+Forwarding stays off until its two settings exist. On Hostinger, put them in a file **above** `public_html`, so no visitor can ever open it: `~/domains/axamp.com/axamp-lead-api.php`, next to the `public_html` folder.
+
+```php
+<?php
+return [
+    'LEADS_API_URL' => 'https://api.axamp.com',   // the backend's address — https only
+    'LEADS_API_KEY' => '…the backend’s INGEST_API_KEY…',
+];
+```
+
+A typo in that file only switches forwarding off; it can't break the contact form. To switch forwarding off, delete the file. For `npm run dev`, set `LEADS_API_URL` and `LEADS_API_KEY` in the website's `.env` instead.
+
+## Rollout, step by step
+
+Each step needs approval; nothing here is done automatically.
+
+1. **Settings.**
+   - Put the Atlas connection string, `INGEST_API_KEY` and `ADMIN_API_KEY` (32+ random characters each) in the server's environment.
+   - Keep `EMAIL_MODE=off`.
+2. **API.** Run the API as a Node.js app on Hostinger at an https address (e.g. `api.axamp.com`), outside `public_html`. Check `GET /api/health`.
+3. **Worker.** Add the cron job (above). After a minute, `npm run jobs` should show the queue being worked.
+4. **Shadow mode.**
+   - Upload `axamp-lead-api.php`.
+   - Leads now also land in MongoDB, and the PDFs are made, but no customer email goes out.
+   - Compare MongoDB with the Sheet rows for a few days.
+5. **Email domain.** Verify axamp.com in Resend (Domains → Add domain, add the DNS records it shows).
+6. **Test mode.** Set `EMAIL_MODE=test` with `EMAIL_TEST_RECIPIENT` set to your own inbox. Every report email goes only there. Check a few.
+7. **Delivery tracking.** Add the webhook (above) and set `RESEND_WEBHOOK_SECRET`.
+8. **Live.** Set `EMAIL_MODE=live`. Customers get their report.
+9. **Later: the Sheet.**
+   - Turn off contact.php's own Sheet write and set `SHEETS_SYNC_ENABLED=true` at the same moment.
+   - The backend then writes the rows, with retries.
+
+Undo at any step:
+- delete `axamp-lead-api.php`, or
+- set `EMAIL_MODE=off`.
+
+The website's own email and Sheet row never stopped working.
