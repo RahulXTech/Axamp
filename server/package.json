@@ -1,0 +1,29 @@
+{
+  "name": "axamp-lead-automation",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AXAMP lead automation backend: stores website leads in MongoDB, then (later phases) builds the audit PDF and emails it through Resend.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "start": "node --import ./src/register.js src/index.js",
+    "dev": "node --watch --import ./src/register.js src/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "mongoose": "^9.13.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.4.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}

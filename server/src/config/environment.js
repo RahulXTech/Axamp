@@ -1,0 +1,64 @@
+/*
+ * Every setting the backend reads, checked once at start-up.
+ * Values come from server/.env (never committed) or the host's environment.
+ * Nothing here is VITE_-prefixed or imported by the website, so none of it
+ * can reach the browser.
+ */
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import dotenv from 'dotenv'
+import { z } from 'zod'
+
+const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+
+// server/.env — values already set in the real environment win (dotenv never overwrites them)
+dotenv.config({ path: path.join(serverRoot, '.env'), quiet: true })
+
+const bool = (fallback) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => (v == null || v.trim() === '' ? fallback : ['1', 'true', 'yes', 'on'].includes(v.trim().toLowerCase())))
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  // Hosts in front of the app (Render, Railway, nginx …) — needed for the right client IP in rate limits
+  TRUST_PROXY: z.coerce.number().int().min(0).default(1),
+
+  MONGODB_URI: z.string().trim().optional(),
+
+  // contact.php (Hostinger) → POST /api/leads, server to server
+  INGEST_API_KEY: z.string().trim().optional(),
+  // Admin APIs (lead list, stats …) — later phases
+  ADMIN_API_KEY: z.string().trim().optional(),
+
+  // The same visitor sending the same thing again within this many minutes counts as a retry, not a new lead
+  DUPLICATE_WINDOW_MINUTES: z.coerce.number().int().min(1).max(24 * 60).default(15),
+
+  // Off until the migration is approved: the website's contact.php still writes the Google Sheet row
+  SHEETS_SYNC_ENABLED: bool(false),
+
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+})
+
+function load() {
+  const parsed = schema.safeParse(process.env)
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
+    throw new Error(`Invalid backend settings — ${issues}`)
+  }
+  const env = parsed.data
+
+  if (env.NODE_ENV === 'production') {
+    const missing = ['MONGODB_URI', 'INGEST_API_KEY'].filter((k) => !env[k])
+    if (missing.length) throw new Error(`Missing required settings: ${missing.join(', ')}`)
+    for (const k of ['INGEST_API_KEY', 'ADMIN_API_KEY']) {
+      if (env[k] && env[k].length < 32) throw new Error(`${k} must be at least 32 characters`)
+    }
+  }
+  return env
+}
+
+export const env = load()
+export const paths = { serverRoot }

@@ -1,0 +1,22 @@
+import { defineConfig } from 'vitest/config'
+
+// Tests run against an in-memory MongoDB (mongodb-memory-server) — never Atlas,
+// and never Resend or Google: nothing leaves this machine.
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.js'],
+    // Each test file starts its own in-memory database; one at a time keeps memory low
+    fileParallelism: false,
+    testTimeout: 30_000,
+    hookTimeout: 120_000, // the first run downloads the MongoDB binary
+    env: {
+      NODE_ENV: 'test',
+      INGEST_API_KEY: 'test-ingest-key-0123456789abcdef0123456789',
+      ADMIN_API_KEY: 'test-admin-key-0123456789abcdef01234567890',
+      DUPLICATE_WINDOW_MINUTES: '15',
+      SHEETS_SYNC_ENABLED: 'false',
+      MONGODB_URI: '',
+    },
+  },
+})
