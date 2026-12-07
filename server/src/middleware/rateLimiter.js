@@ -14,3 +14,12 @@ export const leadIngestLimiter = rateLimit({
   legacyHeaders: false,
   handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many requests, please try again shortly')),
 })
+
+// Admin APIs: also slows down anyone guessing the admin key
+export const adminLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many requests, please try again shortly')),
+})

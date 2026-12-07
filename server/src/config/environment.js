@@ -39,6 +39,10 @@ const schema = z.object({
   // Off until the migration is approved: the website's contact.php still writes the Google Sheet row
   SHEETS_SYNC_ENABLED: bool(false),
 
+  // Where generated PDFs are kept: a private folder, never one the web server serves
+  // (on Hostinger: outside public_html). Relative paths are from the server folder.
+  REPORT_STORAGE_PATH: z.string().trim().default('storage/reports'),
+
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 })
 

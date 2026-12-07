@@ -1,3 +1,5 @@
+import os from 'node:os'
+import path from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 // Tests run against an in-memory MongoDB (mongodb-memory-server) — never Atlas,
@@ -17,6 +19,8 @@ export default defineConfig({
       DUPLICATE_WINDOW_MINUTES: '15',
       SHEETS_SYNC_ENABLED: 'false',
       MONGODB_URI: '',
+      // A throwaway folder per run, removed by tests/pdf.test.js; never the real storage folder
+      REPORT_STORAGE_PATH: path.join(os.tmpdir(), `axamp-reports-test-${process.pid}`),
     },
   },
 })
