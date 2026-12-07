@@ -5,9 +5,9 @@ import { JOB_STATUS, JOB_TYPES } from './statuses.js'
 const { Schema } = mongoose
 
 /*
- * A unit of background work for a lead — the MongoDB-backed queue.
- * Phase 1 only creates jobs; the worker that runs them (with retries,
- * exponential backoff and lock recovery) comes in Phase 4.
+ * A unit of background work for a lead — the MongoDB-backed queue
+ * (queues/automationQueue.js). The worker (worker/worker.js) runs them,
+ * with retries, exponential backoff and lock recovery.
  *
  * `uniqueKey` (type + lead) makes a second job for the same work impossible,
  * even when two requests race.
@@ -21,7 +21,7 @@ const jobSchema = new Schema(
 
     status: { type: String, enum: JOB_STATUS, default: 'queued' },
     attempts: { type: Number, default: 0 },
-    maxAttempts: { type: Number, default: 6 },
+    maxAttempts: { type: Number, default: 8 }, // enqueue() sets JOB_MAX_ATTEMPTS
     // Not picked up before this time (backoff between retries)
     runAt: { type: Date, default: () => new Date() },
 

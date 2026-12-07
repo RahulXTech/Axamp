@@ -13,7 +13,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "pdf:sample": "node --import ./src/register.js scripts/render-sample.js",
-    "email:sample": "node --import ./src/register.js scripts/render-email.js"
+    "email:sample": "node --import ./src/register.js scripts/render-email.js",
+    "worker": "node --import ./src/register.js src/worker/index.js",
+    "worker:once": "node --import ./src/register.js src/worker/index.js --once",
+    "jobs": "node --import ./src/register.js scripts/jobs.js"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

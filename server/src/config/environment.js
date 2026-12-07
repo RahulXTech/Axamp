@@ -38,6 +38,22 @@ const schema = z.object({
 
   // Off until the migration is approved: the website's contact.php still writes the Google Sheet row
   SHEETS_SYNC_ENABLED: bool(false),
+  // The same Apps Script web app contact.php uses (docs/google-apps-script.gs)
+  GOOGLE_SHEETS_WEB_APP_URL: z.string().trim().url().optional().or(z.literal('').transform(() => undefined)),
+  GOOGLE_SHEETS_SECRET: z.string().trim().optional(),
+
+  // ─── Background worker (npm run worker:once from cron, or npm run worker) ───
+  // A cron run stops taking new jobs after this many seconds (cron starts the next run every minute)
+  WORKER_MAX_RUN_SECONDS: z.coerce.number().int().min(15).max(3600).default(50),
+  // npm run worker (always-on): how often to look for new jobs when idle
+  WORKER_POLL_SECONDS: z.coerce.number().int().min(1).max(300).default(5),
+  // A job held longer than this was left by a crashed worker and is picked up again
+  JOB_LOCK_MINUTES: z.coerce.number().int().min(1).max(120).default(10),
+  // Tries per job before it is marked dead (8 ≈ four hours of retries with the delays below)
+  JOB_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(8),
+  // Retry delays double from this, up to the maximum: 2, 4, 8, 16, 32, 64, 120 min
+  JOB_RETRY_BASE_SECONDS: z.coerce.number().int().min(1).default(120),
+  JOB_RETRY_MAX_SECONDS: z.coerce.number().int().min(1).default(2 * 3600),
 
   // Where generated PDFs are kept: a private folder, never one the web server serves
   // (on Hostinger: outside public_html). Relative paths are from the server folder.
@@ -77,6 +93,9 @@ function load() {
     for (const k of ['INGEST_API_KEY', 'ADMIN_API_KEY']) {
       if (env[k] && env[k].length < 32) throw new Error(`${k} must be at least 32 characters`)
     }
+  }
+  if (env.SHEETS_SYNC_ENABLED && !(env.GOOGLE_SHEETS_WEB_APP_URL && env.GOOGLE_SHEETS_SECRET)) {
+    throw new Error('SHEETS_SYNC_ENABLED needs GOOGLE_SHEETS_WEB_APP_URL and GOOGLE_SHEETS_SECRET')
   }
   if (env.EMAIL_MODE !== 'off' && !env.RESEND_API_KEY) throw new Error(`EMAIL_MODE=${env.EMAIL_MODE} needs RESEND_API_KEY`)
   if (env.EMAIL_MODE === 'test' && !env.EMAIL_TEST_RECIPIENT) throw new Error('EMAIL_MODE=test needs EMAIL_TEST_RECIPIENT (the inbox that gets every test email)')

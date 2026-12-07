@@ -55,6 +55,17 @@ describe('settings', () => {
     delete process.env.SHEETS_SYNC_ENABLED
     expect((await loadEnv()).env.SHEETS_SYNC_ENABLED).toBe(false)
   })
+
+  it('needs the Apps Script URL and secret to switch the Sheet sync on', async () => {
+    Object.assign(process.env, { SHEETS_SYNC_ENABLED: 'true', GOOGLE_SHEETS_WEB_APP_URL: '', GOOGLE_SHEETS_SECRET: '' })
+    await expect(loadEnv()).rejects.toThrow(/needs GOOGLE_SHEETS_WEB_APP_URL and GOOGLE_SHEETS_SECRET/)
+  })
+
+  it('has worker defaults that suit a cron run every minute', async () => {
+    for (const k of ['WORKER_MAX_RUN_SECONDS', 'JOB_LOCK_MINUTES', 'JOB_MAX_ATTEMPTS', 'JOB_RETRY_BASE_SECONDS', 'JOB_RETRY_MAX_SECONDS']) delete process.env[k]
+    const { env } = await loadEnv()
+    expect(env).toMatchObject({ WORKER_MAX_RUN_SECONDS: 50, JOB_LOCK_MINUTES: 10, JOB_MAX_ATTEMPTS: 8, JOB_RETRY_BASE_SECONDS: 120, JOB_RETRY_MAX_SECONDS: 7200 })
+  })
 })
 
 describe('log masking', () => {
