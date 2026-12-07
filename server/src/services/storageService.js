@@ -59,3 +59,5 @@ export async function fileInfo(key) {
 }
 
 export const openFile = (key) => fs.createReadStream(resolveKey(key))
+
+export const readFile = (key) => fsp.readFile(resolveKey(key))

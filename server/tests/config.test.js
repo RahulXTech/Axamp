@@ -26,6 +26,31 @@ describe('settings', () => {
     await expect(loadEnv()).rejects.toThrow(/at least 32/)
   })
 
+  it('keeps email off by default, from sales@ with BCC and reply-to sales@', async () => {
+    for (const k of ['EMAIL_MODE', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'EMAIL_BCC']) delete process.env[k]
+    const { env } = await loadEnv()
+    expect(env).toMatchObject({ EMAIL_MODE: 'off', EMAIL_FROM: 'AXAMP <sales@axamp.com>', EMAIL_REPLY_TO: 'sales@axamp.com', EMAIL_BCC: ['sales@axamp.com'] })
+  })
+
+  it('needs a Resend key to send, and a test inbox for test mode', async () => {
+    Object.assign(process.env, { EMAIL_MODE: 'live', RESEND_API_KEY: '' })
+    await expect(loadEnv()).rejects.toThrow(/needs RESEND_API_KEY/)
+    Object.assign(process.env, { EMAIL_MODE: 'test', RESEND_API_KEY: 're_x', EMAIL_TEST_RECIPIENT: '' })
+    await expect(loadEnv()).rejects.toThrow(/needs EMAIL_TEST_RECIPIENT/)
+  })
+
+  it('refuses malformed email settings', async () => {
+    Object.assign(process.env, { EMAIL_BCC: 'sales@axamp.com, not-an-email' })
+    await expect(loadEnv()).rejects.toThrow(/EMAIL_BCC/)
+    Object.assign(process.env, { EMAIL_BCC: '', EMAIL_FROM: 'AXAMP' })
+    await expect(loadEnv()).rejects.toThrow(/EMAIL_FROM/)
+  })
+
+  it('allows no BCC', async () => {
+    Object.assign(process.env, { EMAIL_BCC: '' })
+    expect((await loadEnv()).env.EMAIL_BCC).toEqual([])
+  })
+
   it('keeps the Google Sheet sync off unless switched on', async () => {
     delete process.env.SHEETS_SYNC_ENABLED
     expect((await loadEnv()).env.SHEETS_SYNC_ENABLED).toBe(false)

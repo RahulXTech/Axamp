@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.js'],
+    setupFiles: ['tests/setup.js'],
     // Each test file starts its own in-memory database; one at a time keeps memory low
     fileParallelism: false,
     testTimeout: 30_000,
@@ -19,6 +20,10 @@ export default defineConfig({
       DUPLICATE_WINDOW_MINUTES: '15',
       SHEETS_SYNC_ENABLED: 'false',
       MONGODB_URI: '',
+      // Email stays off unless a test switches it on — and fetch is disabled anyway (tests/setup.js)
+      EMAIL_MODE: 'off',
+      RESEND_API_KEY: 'test-resend-key-not-real',
+      EMAIL_TEST_RECIPIENT: 'qa-inbox@example.com',
       // A throwaway folder per run, removed by tests/pdf.test.js; never the real storage folder
       REPORT_STORAGE_PATH: path.join(os.tmpdir(), `axamp-reports-test-${process.pid}`),
     },
