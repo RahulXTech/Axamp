@@ -75,6 +75,8 @@ const schema = z.object({
     .transform((v) => v.split(',').map((x) => x.trim()).filter(Boolean))
     .pipe(z.array(z.string().email())),
   EMAIL_TEST_RECIPIENT: z.string().trim().email().optional().or(z.literal('').transform(() => undefined)),
+  // Resend → Webhooks → the endpoint's signing secret (whsec_…). Without it the webhook endpoint answers 503.
+  RESEND_WEBHOOK_SECRET: z.string().trim().optional(),
 
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 })

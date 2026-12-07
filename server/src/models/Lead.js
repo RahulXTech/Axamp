@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 
-import { LEAD_KINDS, STEP_STATUS } from './statuses.js'
+import { EMAIL_STATUS, LEAD_KINDS, STEP_STATUS } from './statuses.js'
 
 const { Schema } = mongoose
 
@@ -114,6 +114,8 @@ const leadSchema = new Schema(
       sheetsStatus: stepFields('pending'),
       pdfStatus: stepFields('pending'),
       emailStatus: stepFields('pending'),
+      // How far the latest email got, from Resend's webhooks: sent, delivered, opened, bounced …
+      emailDelivery: { type: String, enum: EMAIL_STATUS },
       lastError: String,
       updatedAt: Date,
     },
@@ -130,6 +132,7 @@ leadSchema.index({ 'audit.answers.category.id': 1, createdAt: -1 })
 leadSchema.index({ 'automation.emailStatus': 1, createdAt: -1 })
 leadSchema.index({ 'automation.pdfStatus': 1, createdAt: -1 })
 leadSchema.index({ 'automation.sheetsStatus': 1 })
+leadSchema.index({ 'automation.emailDelivery': 1, createdAt: -1 })
 // Only leads that carry the key take part in the uniqueness check
 leadSchema.index({ idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } })
 leadSchema.index({ dedupeKey: 1 }, { unique: true, partialFilterExpression: { dedupeKey: { $type: 'string' } } })

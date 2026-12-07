@@ -28,6 +28,54 @@ Website form ─▶ contact.php ─▶ POST /api/leads ─▶ lead saved + job q
 
 Settings: copy `.env.example` to `.env` and fill it in. `.env` is never committed.
 
+## API
+
+Every reply is `{ success, message?, data }`; errors are `{ success: false, message, error: { code, details? } }`.
+Admin endpoints need `Authorization: Bearer <ADMIN_API_KEY>`. `:id` is a Lead ID (`AXL-000123`).
+
+| Endpoint | Key | What it does |
+|---|---|---|
+| `POST /api/leads` | ingest | A new lead from the website's server (contact.php) |
+| `GET /api/leads` | admin | Leads, newest first; filters below, `page`, `limit` (max 100) |
+| `GET /api/leads/:id` | admin | One lead: answers, PDFs, emails, jobs |
+| `GET /api/leads/:id/activity` | admin | Everything that happened to it, in order |
+| `GET /api/leads/:id/report` | admin | Download its PDF (`?disposition=inline` to view) |
+| `POST /api/leads/:id/report` | admin | Make the PDF now (`?force=1` for a fresh one) |
+| `GET /api/leads/:id/email/preview` | admin | The email as the customer sees it (`?format=text`) |
+| `POST /api/leads/:id/email` | admin | Send it now (once; `?force=1` to send again) |
+| `POST /api/leads/:id/resend-email` | admin | Send it again |
+| `GET /api/automation/stats` | admin | Totals: leads, PDFs, emails sent / delivered / opened / clicked / bounced / failed, pending jobs |
+| `GET /api/automation/jobs` | admin | Queue jobs (`status`, `type`, `leadId`, `page`, `limit`) |
+| `POST /api/automation/jobs/:jobId/retry` | admin | Put a failed or dead job back in the queue |
+| `POST /api/webhooks/resend` | Resend signature | Delivery events from Resend |
+| `GET /api/health` | — | Up, and the database connected |
+
+**Filters** (lead list and stats):
+- `from`, `to`: `2026-12-08` means that whole day in India time; full ISO times also work.
+- `category`: `developer`, `channel-partner` or `other`.
+- `kind`: `audit` or `contact`.
+- `leadId`.
+- `pdfStatus`, `emailStep`, `sheetsStatus`: the automation steps.
+- `emailStatus`: how far the latest email got (`sent`, `delivered`, `opened`, `clicked`, `bounced`, `complained`, `failed` …).
+
+Unknown filters are refused with a 400, so a typo never silently returns everything. Emails sent in test mode are counted separately (`testEmails`).
+
+## Delivery tracking (Resend webhooks)
+
+Resend → Webhooks → Add endpoint:
+- URL: `https://<the API's address>/api/webhooks/resend`.
+- Events: all `email.*`.
+- Copy the signing secret into `RESEND_WEBHOOK_SECRET`. Until it is set, the endpoint answers 503 and Resend keeps retrying.
+
+How events are handled:
+- **Verification.** Every request is checked with Svix, Resend's documented method, over the raw body. A wrong or replayed signature (more than 5 minutes old) is refused.
+- **Duplicates.** Each event is stored once, keyed on `svix-id`.
+- **History.** Every event is kept in `emailEvents`, linked to its email and lead.
+- **Status.** An email's status only moves forwards (sent → delivered → opened → clicked). A bounce, complaint or failure always wins.
+- **Bounces.** A bounced or complained address is never emailed again.
+- **Accepted is not delivered.** `emailsSent` counts emails Resend accepted. Only the `delivered` event means the recipient's mail server took it.
+- **Opens are a rough signal.** An open only means the tracking image loaded. Apple Mail Privacy Protection and company mail scanners load it automatically, and many mail apps block it, so it is not proof that a person read the email.
+
 ## The background worker
 
 Jobs live in MongoDB (`automationJobs`), not in memory or Redis, so a restart loses nothing.

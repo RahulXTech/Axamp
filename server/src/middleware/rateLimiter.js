@@ -23,3 +23,12 @@ export const adminLimiter = rateLimit({
   legacyHeaders: false,
   handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many requests, please try again shortly')),
 })
+
+// Resend's webhooks: bursts are normal (one event per delivery, open, click); the signature is the real check
+export const webhookLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 600,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many requests, please try again shortly')),
+})

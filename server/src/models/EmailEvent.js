@@ -24,6 +24,9 @@ const emailEventSchema = new Schema(
     receivedAt: { type: Date, default: () => new Date() },
     // Extra detail Resend sends (bounce reason, clicked link …)
     data: { type: Schema.Types.Mixed },
+    // Applying the event to the email log: started (a second copy arriving meanwhile waits) and done
+    processingAt: Date,
+    processedAt: Date,
   },
   { collection: 'emailEvents' },
 )

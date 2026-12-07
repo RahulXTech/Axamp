@@ -48,13 +48,14 @@ export class EmailSendError extends Error {
 const SENT = ['sent', 'delivery_delayed', 'delivered', 'opened', 'clicked']
 const STALE_MS = 2 * 60 * 1000 // a 'queued' attempt older than this was interrupted: safe to retry with the same key
 
-const setEmailStatus = (lead, status, lastError) =>
-  Lead.updateOne(
+// delivery: the latest email's status (automation.emailDelivery); webhooks move it on from 'sent'
+const setEmailStatus = (lead, status, lastError, delivery) => {
+  const set = { 'automation.emailStatus': status, 'automation.updatedAt': new Date(), ...(delivery ? { 'automation.emailDelivery': delivery } : {}) }
+  return Lead.updateOne(
     { _id: lead._id },
-    lastError
-      ? { $set: { 'automation.emailStatus': status, 'automation.lastError': lastError, 'automation.updatedAt': new Date() } }
-      : { $set: { 'automation.emailStatus': status, 'automation.updatedAt': new Date() }, $unset: { 'automation.lastError': 1 } },
+    lastError ? { $set: { ...set, 'automation.lastError': lastError } } : { $set: set, $unset: { 'automation.lastError': 1 } },
   )
+}
 
 // Has this address bounced or complained on any earlier email?
 async function isSuppressed(lead) {
@@ -118,7 +119,7 @@ export async function sendAuditEmail(lead, { force = false } = {}) {
       error: 'This address bounced or complained before',
       errorKind: 'permanent',
     })
-    await setEmailStatus(lead, 'skipped', 'Email not sent: the address bounced or complained before')
+    await setEmailStatus(lead, 'skipped', 'Email not sent: the address bounced or complained before', 'suppressed')
     return { emailLog: suppressed, duplicate: false }
   }
 
@@ -157,7 +158,7 @@ export async function sendAuditEmail(lead, { force = false } = {}) {
       throw err
     }
   }
-  await setEmailStatus(lead, 'processing')
+  await setEmailStatus(lead, 'processing', null, 'queued')
 
   try {
     const result = await sendEmail(
@@ -179,14 +180,14 @@ export async function sendAuditEmail(lead, { force = false } = {}) {
     )
     emailLog.set({ status: 'sent', providerMessageId: result.id, sentAt: new Date(), apiResponse: { status: result.status, body: result.body } })
     await emailLog.save()
-    await setEmailStatus(lead, 'completed')
+    await setEmailStatus(lead, 'completed', null, 'sent')
     logger.info('Email sent', { leadId: lead.leadId, mode, emailLogId: String(emailLog._id), providerMessageId: result.id })
     return { emailLog, duplicate: false }
   } catch (err) {
     const kind = err instanceof ResendError ? err.kind : 'temporary'
     emailLog.set({ status: 'failed', errorKind: kind, error: String(err?.message ?? err).slice(0, 1000), apiResponse: err instanceof ResendError ? { status: err.status, body: err.body } : null })
     await emailLog.save().catch(() => {})
-    await setEmailStatus(lead, 'failed', `Email failed (${kind}): ${err?.message ?? err}`).catch(() => {})
+    await setEmailStatus(lead, 'failed', `Email failed (${kind}): ${err?.message ?? err}`, 'failed').catch(() => {})
     logger.error('Email failed', { leadId: lead.leadId, mode, kind, status: err?.status, err })
     throw new EmailSendError(String(err?.message ?? err), { retryable: kind === 'temporary', emailLog })
   }

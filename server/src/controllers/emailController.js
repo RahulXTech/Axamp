@@ -2,6 +2,7 @@
  * Admin access to a lead's email (ADMIN_API_KEY):
  *   GET  /api/leads/:id/email/preview          the email as the customer will see it (?format=text for the plain version)
  *   POST /api/leads/:id/email                  send it now (?force=1 to send it again) → the email log
+ *   POST /api/leads/:id/resend-email           send it again (the same as ?force=1)
  * Sending follows EMAIL_MODE: off (refused), test (to EMAIL_TEST_RECIPIENT only), live.
  */
 import { inlineLogoForPreview } from '../email/layout.js'
@@ -34,9 +35,13 @@ export async function previewEmail(req, res) {
   res.type('html').send(inlineLogoForPreview(email.html))
 }
 
-export async function postEmail(req, res) {
+export const postEmail = (req, res) => send(req, res, ['1', 'true'].includes(String(req.query.force ?? '')))
+
+// POST /api/leads/:id/resend-email: always a new email, even when one was sent
+export const resendEmail = (req, res) => send(req, res, true)
+
+async function send(req, res, force) {
   const lead = await findLeadParam(req.params.id)
-  const force = ['1', 'true'].includes(String(req.query.force ?? ''))
   try {
     const { emailLog, duplicate } = await sendAuditEmail(lead, { force })
     res.status(duplicate ? 200 : 201).json({
