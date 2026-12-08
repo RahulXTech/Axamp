@@ -194,7 +194,7 @@ describe('rendered PDF', () => {
     expect(p4).toContain('288 leads')
     expect(p4).toContain('₹5,18,400')
     expect(p4).toContain('+91 88260 88011')
-    expect(p4).toContain('sales@axamp.com')
+    expect(p4).toContain('business@axamp.com')
     expect(p4).not.toContain('info@axamp.com')
     for (const [i, p] of sample.pages.entries()) expect(p.text).toContain(`0${i + 1} / 04`)
   })

@@ -185,9 +185,9 @@ export const gaps = [
 // "AXAMP closes up to 50% of these gaps" — the sample's claim, used for the "up to" figures
 export const GAP_CLOSE_SHARE = 0.5
 
-// The email printed in the PDF's contact box: the sales inbox, the same address the email comes from
+// The email printed in the PDF's contact box: the business inbox, the same address the email comes from
 // (the website's own contact email, site.email, stays info@axamp.com)
-export const CONTACT_EMAIL = 'sales@axamp.com'
+export const CONTACT_EMAIL = 'business@axamp.com'
 
 export const nextStep = {
   closes: 'AXAMP CLOSES UP TO 50% OF THESE GAPS',

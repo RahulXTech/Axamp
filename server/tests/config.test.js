@@ -26,10 +26,21 @@ describe('settings', () => {
     await expect(loadEnv()).rejects.toThrow(/at least 32/)
   })
 
-  it('keeps email off by default, from sales@ with BCC and reply-to sales@', async () => {
+  it('keeps email off by default, from business@ with BCC and reply-to business@', async () => {
     for (const k of ['EMAIL_MODE', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'EMAIL_BCC']) delete process.env[k]
     const { env } = await loadEnv()
-    expect(env).toMatchObject({ EMAIL_MODE: 'off', EMAIL_FROM: 'AXAMP <sales@axamp.com>', EMAIL_REPLY_TO: 'sales@axamp.com', EMAIL_BCC: ['sales@axamp.com'] })
+    expect(env).toMatchObject({ EMAIL_MODE: 'off', EMAIL_FROM: 'AXAMP <business@axamp.com>', EMAIL_REPLY_TO: 'business@axamp.com', EMAIL_BCC: ['business@axamp.com'] })
+  })
+
+  it('never reads server/.env under the test runner, so real credentials cannot reach a test', async () => {
+    const config = vi.fn(() => ({}))
+    vi.doMock('dotenv', () => ({ default: { config }, config }))
+    try {
+      await loadEnv()
+      expect(config).not.toHaveBeenCalled()
+    } finally {
+      vi.doUnmock('dotenv')
+    }
   })
 
   it('needs a Resend key to send, and a test inbox for test mode', async () => {
@@ -40,7 +51,7 @@ describe('settings', () => {
   })
 
   it('refuses malformed email settings', async () => {
-    Object.assign(process.env, { EMAIL_BCC: 'sales@axamp.com, not-an-email' })
+    Object.assign(process.env, { EMAIL_BCC: 'business@axamp.com, not-an-email' })
     await expect(loadEnv()).rejects.toThrow(/EMAIL_BCC/)
     Object.assign(process.env, { EMAIL_BCC: '', EMAIL_FROM: 'AXAMP' })
     await expect(loadEnv()).rejects.toThrow(/EMAIL_FROM/)

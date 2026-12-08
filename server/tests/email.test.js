@@ -110,14 +110,14 @@ describe('Resend client', () => {
   it('sends the documented payload with an idempotency key', async () => {
     const fetch = fakeResend({ body: { id: 're_abc' } })
     const out = await sendEmail(
-      { from: 'AXAMP <sales@axamp.com>', to: ['a@example.com'], bcc: ['sales@axamp.com'], replyTo: 'sales@axamp.com', subject: 'S', html: '<p>h</p>', text: 't', attachments: [{ filename: 'r.pdf', content: Buffer.from('%PDF-1') }, { filename: 'l.png', content: Buffer.from('png'), contentId: 'axamp-logo' }], tags: [{ name: 'lead_id', value: 'AXL-000001' }] },
+      { from: 'AXAMP <business@axamp.com>', to: ['a@example.com'], bcc: ['business@axamp.com'], replyTo: 'business@axamp.com', subject: 'S', html: '<p>h</p>', text: 't', attachments: [{ filename: 'r.pdf', content: Buffer.from('%PDF-1') }, { filename: 'l.png', content: Buffer.from('png'), contentId: 'axamp-logo' }], tags: [{ name: 'lead_id', value: 'AXL-000001' }] },
       { apiKey: 'k', idempotencyKey: 'audit-report:AXL-000001' },
     )
     expect(out.id).toBe('re_abc')
     const { url, headers, body } = sent(fetch)
     expect(url).toBe('https://api.resend.com/emails')
     expect(headers).toMatchObject({ Authorization: 'Bearer k', 'Idempotency-Key': 'audit-report:AXL-000001' })
-    expect(body).toMatchObject({ from: 'AXAMP <sales@axamp.com>', to: ['a@example.com'], bcc: ['sales@axamp.com'], reply_to: 'sales@axamp.com', subject: 'S', tags: [{ name: 'lead_id', value: 'AXL-000001' }] })
+    expect(body).toMatchObject({ from: 'AXAMP <business@axamp.com>', to: ['a@example.com'], bcc: ['business@axamp.com'], reply_to: 'business@axamp.com', subject: 'S', tags: [{ name: 'lead_id', value: 'AXL-000001' }] })
     expect(body.attachments[0]).toEqual({ filename: 'r.pdf', content: Buffer.from('%PDF-1').toString('base64') })
     expect(body.attachments[1]).toMatchObject({ filename: 'l.png', content_id: 'axamp-logo' })
   })
@@ -175,14 +175,14 @@ describe('sending the report email', () => {
     expect(await EmailLog.countDocuments()).toBe(0)
   })
 
-  it('emails the customer the PDF, from sales@, with BCC and reply-to, and records it', async () => {
+  it('emails the customer the PDF, from business@, with BCC and reply-to, and records it', async () => {
     const fetch = fakeResend({ body: { id: 're_live_1' } })
     const lead = await newLead()
     const { emailLog, duplicate } = await sendAuditEmail(lead)
 
     expect(duplicate).toBe(false)
     const { headers, body } = sent(fetch)
-    expect(body).toMatchObject({ from: 'AXAMP <sales@axamp.com>', to: ['navdeep@example.com'], bcc: ['sales@axamp.com'], reply_to: 'sales@axamp.com', subject: 'Navdeep, your Lead Leakage Audit is ready' })
+    expect(body).toMatchObject({ from: 'AXAMP <business@axamp.com>', to: ['navdeep@example.com'], bcc: ['business@axamp.com'], reply_to: 'business@axamp.com', subject: 'Navdeep, your Lead Leakage Audit is ready' })
     expect(headers['Idempotency-Key']).toBe(`audit-report:${lead.leadId}`)
     expect(body.tags).toEqual([{ name: 'lead_id', value: lead.leadId }, { name: 'template', value: 'audit-report' }])
 
@@ -282,6 +282,27 @@ describe('sending the report email', () => {
     expect(out.emailLog.status).toBe('suppressed')
     expect(fetch).toHaveBeenCalledTimes(1)
     expect((await Lead.findById(second._id)).automation.emailStatus).toBe('skipped')
+  })
+
+  it('does not email an address that complained (marked us as spam) before', async () => {
+    const fetch = fakeResend({ body: { id: 're_1' } })
+    const { emailLog } = await sendAuditEmail(await newLead())
+    emailLog.status = 'complained'
+    await emailLog.save()
+
+    const second = await newLead({ ...auditBody(), phone: '9123456789' })
+    expect((await sendAuditEmail(second)).emailLog.status).toBe('suppressed')
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('in test mode, still attaches the real PDF', async () => {
+    env.EMAIL_MODE = 'test'
+    const fetch = fakeResend({ body: { id: 're_test' } })
+    const lead = await newLead()
+    await sendAuditEmail(lead)
+    const [pdf] = sent(fetch).body.attachments
+    expect(pdf.filename).toMatch(new RegExp(`${lead.leadId}\.pdf$`))
+    expect(Buffer.from(pdf.content, 'base64').subarray(0, 5).toString()).toBe('%PDF-')
   })
 
   it('refuses contact enquiries and incomplete audits', async () => {

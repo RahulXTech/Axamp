@@ -33,7 +33,7 @@ const post = ({ body, headers }) => request(app).post('/api/webhooks/resend').se
 const event = (type, emailId, data = {}, createdAt = new Date().toISOString()) => ({
   type,
   created_at: createdAt,
-  data: { email_id: emailId, created_at: createdAt, from: 'AXAMP <sales@axamp.com>', to: ['navdeep@example.com'], subject: 'S', tags: { lead_id: 'AXL-000001', template: 'audit-report' }, ...data },
+  data: { email_id: emailId, created_at: createdAt, from: 'AXAMP <business@axamp.com>', to: ['navdeep@example.com'], subject: 'S', tags: { lead_id: 'AXL-000001', template: 'audit-report' }, ...data },
 })
 const deliver = (type, emailId, data, createdAt) => post(signed(event(type, emailId, data, createdAt)))
 

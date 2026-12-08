@@ -259,6 +259,42 @@ describe('worker', () => {
     expect(await AutomationJob.find({ leadId: audit.leadId }).distinct('type')).toEqual(['audit-report'])
   })
 
+  it('switching from test to live later does not email customers whose leads were handled in test mode', async () => {
+    env.EMAIL_MODE = 'test'
+    const http = fakeHttp({ [RESEND]: [{ body: { id: 're_t' } }] })
+    const lead = await newLead()
+    await once()
+    expect(http[RESEND]).toHaveBeenCalledTimes(1)
+
+    env.EMAIL_MODE = 'live'
+    expect(await once()).toMatchObject({ processed: 0 })
+    expect(http[RESEND]).toHaveBeenCalledTimes(1)
+    expect(await EmailLog.countDocuments({ leadId: lead.leadId })).toBe(1)
+    expect(JSON.stringify(http[RESEND].mock.calls)).not.toContain('navdeep@example.com')
+  })
+
+  it('a contact enquiry that mentions an audit or links to the site never gets a PDF or an email', async () => {
+    const http = fakeHttp({ [RESEND]: [{ body: { id: 're_x' } }] })
+    const contact = await newLead({ ...contactBody(), message: 'Please send me a lead leakage audit report. I saw https://axamp.com/build-package and https://axamp.com/contact?who=developer' })
+    expect(contact.kind).toBe('contact')
+    expect(contact.automation).toMatchObject({ pdfStatus: 'not_required', emailStatus: 'not_required' })
+    expect(await once()).toMatchObject({ processed: 0 })
+    expect(await GeneratedReport.countDocuments()).toBe(0)
+    expect(await EmailLog.countDocuments()).toBe(0)
+    expect(http[RESEND]).not.toHaveBeenCalled()
+  })
+
+  it('an audit lead with a missing or unknown answer is saved, but gets no job, PDF or email', async () => {
+    const http = fakeHttp({ [RESEND]: [{ body: { id: 're_x' } }] })
+    const lead = await newLead(auditBody('who=developer&project=castle&ticket=1cr&platform=meta&leads=20&funnel=30-14-11-30-11'))
+    expect(lead.kind).toBe('audit')
+    expect(lead.automation).toMatchObject({ pdfStatus: 'skipped', emailStatus: 'skipped' })
+    expect(await AutomationJob.countDocuments()).toBe(0)
+    expect(await once()).toMatchObject({ processed: 0 })
+    expect(await GeneratedReport.countDocuments()).toBe(0)
+    expect(http[RESEND]).not.toHaveBeenCalled()
+  })
+
   /* Crashes and stopping */
 
   it('takes over a job left by a worker that died, once its lock expires', async () => {

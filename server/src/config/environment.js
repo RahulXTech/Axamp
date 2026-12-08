@@ -11,8 +11,9 @@ import { z } from 'zod'
 
 const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
-// server/.env — values already set in the real environment win (dotenv never overwrites them)
-dotenv.config({ path: path.join(serverRoot, '.env'), quiet: true })
+// server/.env — values already set in the real environment win (dotenv never overwrites them).
+// Tests never read it, so real credentials cannot reach the test suite.
+if (!process.env.VITEST) dotenv.config({ path: path.join(serverRoot, '.env'), quiet: true })
 
 const bool = (fallback) =>
   z
@@ -65,13 +66,13 @@ const schema = z.object({
   // live = customers get their email (only once axamp.com is verified in Resend and sending is approved)
   EMAIL_MODE: z.enum(['off', 'test', 'live']).default('off'),
   RESEND_API_KEY: z.string().trim().optional(),
-  EMAIL_FROM: z.string().trim().default('AXAMP <sales@axamp.com>'),
-  EMAIL_REPLY_TO: z.string().trim().email().default('sales@axamp.com'),
+  EMAIL_FROM: z.string().trim().default('AXAMP <business@axamp.com>'),
+  EMAIL_REPLY_TO: z.string().trim().email().default('business@axamp.com'),
   // Comma-separated; a copy of every customer email (not in test mode). Empty = no BCC.
   EMAIL_BCC: z
     .string()
     .optional()
-    .transform((v) => (v == null ? 'sales@axamp.com' : v))
+    .transform((v) => (v == null ? 'business@axamp.com' : v))
     .transform((v) => v.split(',').map((x) => x.trim()).filter(Boolean))
     .pipe(z.array(z.string().email())),
   EMAIL_TEST_RECIPIENT: z.string().trim().email().optional().or(z.literal('').transform(() => undefined)),
@@ -101,7 +102,7 @@ function load() {
   }
   if (env.EMAIL_MODE !== 'off' && !env.RESEND_API_KEY) throw new Error(`EMAIL_MODE=${env.EMAIL_MODE} needs RESEND_API_KEY`)
   if (env.EMAIL_MODE === 'test' && !env.EMAIL_TEST_RECIPIENT) throw new Error('EMAIL_MODE=test needs EMAIL_TEST_RECIPIENT (the inbox that gets every test email)')
-  if (!/<[^<>@\s]+@[^<>@\s]+>$|^[^<>@\s]+@[^<>@\s]+$/.test(env.EMAIL_FROM)) throw new Error('EMAIL_FROM must look like "AXAMP <sales@axamp.com>"')
+  if (!/<[^<>@\s]+@[^<>@\s]+>$|^[^<>@\s]+@[^<>@\s]+$/.test(env.EMAIL_FROM)) throw new Error('EMAIL_FROM must look like "AXAMP <business@axamp.com>"')
   return env
 }
 
