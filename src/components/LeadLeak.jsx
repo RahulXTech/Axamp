@@ -767,10 +767,10 @@ export default function LeadLeak() {
 
               {/* Straight to the audit (Get Audit page) */}
               <a
-                href="/build-package"
+                href="/free-audit"
                 onClick={(e) => {
                   e.preventDefault()
-                  goTo('/build-package')
+                  goTo('/free-audit')
                 }}
                 className={`${display} group inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--cyan)] px-5 py-3 text-[14px] font-[700] text-[var(--navy)] shadow-[0_14px_34px_-10px_rgba(83,247,251,0.75)] transition-transform duration-300 ease-[var(--ease)] hover:-translate-y-0.5`}
               >

@@ -36,11 +36,14 @@ ErrorDocument 404 /index.html
   # Removed pages: /proof and /lead-leak are sections of the home page now
   RewriteRule ^(proof|lead-leak)/*$ https://%{HTTP_HOST}/ [R=301,L]
 
+  # /build-package was renamed /free-audit: old links (and report links already emailed) keep working
+  RewriteRule ^build-package(/report)?/*$ https://%{HTTP_HOST}/free-audit$1 [R=301,L]
+
   # Pages have no trailing slash: /about/ → /about
-  RewriteRule ^(hospital|university|services|packages|build-package|build-package/report|about|contact)/+$ https://%{HTTP_HOST}/$1 [R=301,L]
+  RewriteRule ^(hospital|university|services|packages|free-audit|free-audit/report|about|contact)/+$ https://%{HTTP_HOST}/$1 [R=301,L]
 
   # React Router pages — keep this list in step with the routes in src/App.jsx
-  RewriteRule ^(hospital|university|services|packages|build-package|build-package/report|about|contact)$ index.html [L]
+  RewriteRule ^(hospital|university|services|packages|free-audit|free-audit/report|about|contact)$ index.html [L]
 
   # Anything else that isn't a real file falls through to a 404 (ErrorDocument above)
 </IfModule>

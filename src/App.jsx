@@ -113,8 +113,11 @@ export default function App() {
           <Route path="/real-estate" element={<Navigate to="/" replace />} />
           <Route path="/services" element={<Page title="Services"><Services /></Page>} />
           <Route path="/packages" element={<Page title="Packages"><Packages /></Page>} />
-          <Route path="/build-package" element={<Page title="Get Audit"><BuildPackage /></Page>} />
-          <Route path="/build-package/report" element={<Page title="Lead Loss Report"><LeadReport /></Page>} />
+          <Route path="/free-audit" element={<Page title="Get Audit"><BuildPackage /></Page>} />
+          <Route path="/free-audit/report" element={<Page title="Lead Loss Report"><LeadReport /></Page>} />
+          {/* The old addresses of the two pages above: links already sent out keep working */}
+          <Route path="/build-package" element={<Navigate to={`/free-audit${location.search}`} replace />} />
+          <Route path="/build-package/report" element={<Navigate to={`/free-audit/report${location.search}`} replace />} />
           <Route path="/about" element={<Page fullTitle="About Us — MARKETING, BRANDING & AUTOMATION"><About /></Page>} />
           <Route path="/contact" element={<Page title="Contact"><Contact /></Page>} />
           <Route path="*" element={<Page title="Page not found"><NotFound /></Page>} />

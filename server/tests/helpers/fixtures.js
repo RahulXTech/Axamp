@@ -18,7 +18,7 @@ export const contactBody = () => ({
 
 // The answers in the sample PDF (Rise Realty): Channel Partner, Commercial, ₹2Cr, Meta, 20/day, funnel 30-14-11-30-11
 export const RISE_QUERY = 'who=channel-partner&project=commercial&ticket=2cr&platform=meta&leads=20&funnel=30-14-11-30-11'
-export const reportLink = (query = RISE_QUERY) => `https://axamp.com/build-package/report?${query}`
+export const reportLink = (query = RISE_QUERY) => `https://axamp.com/free-audit/report?${query}`
 
 // "Find the reason" on the lead loss report (src/components/ReasonForm.jsx)
 export const auditBody = (query = RISE_QUERY) => ({

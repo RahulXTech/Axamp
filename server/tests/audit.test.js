@@ -8,7 +8,7 @@ import { RISE_QUERY, reportLink } from './helpers/fixtures.js'
 describe('findReportUrl', () => {
   it('finds the report link in the message the form sends', () => {
     const url = findReportUrl(`Report link: ${reportLink()}`)
-    expect(url.pathname).toBe('/build-package/report')
+    expect(url.pathname).toBe('/free-audit/report')
     expect(url.searchParams.get('who')).toBe('channel-partner')
   })
 
@@ -75,6 +75,11 @@ describe('parseAudit', () => {
     const a = parseAudit({ message: reportLink('who=developer&project=residential&ticket=1cr&platform=meta&leads=20&funnel=99-14-11-30-11') })
     expect(a.valid).toBe(true)
     expect(a.funnelAdjusted).toBe(true)
+  })
+
+  it('still accepts the old address of the page, /build-package/report', () => {
+    const a = parseAudit({ message: `Report link: https://axamp.com/build-package/report?${RISE_QUERY}` })
+    expect(a.valid).toBe(true)
   })
 
   it('accepts the link in a reportUrl field too', () => {

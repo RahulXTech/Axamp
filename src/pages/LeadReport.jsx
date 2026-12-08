@@ -627,7 +627,7 @@ function NoReport({ go }) {
         <FileBarChart size={36} className="text-[var(--cyan)]" aria-hidden="true" />
         <h1 className="font-[family-name:var(--font-display)] text-[clamp(1.5rem,3vw,2rem)] font-[800] tracking-[-0.03em] text-white">No report yet</h1>
         <p className="text-[15px] text-[var(--muted)]">Answer a few quick questions and we’ll build your lead loss report.</p>
-        <button type="button" onClick={() => go('/build-package')} className={CTA}>
+        <button type="button" onClick={() => go('/free-audit')} className={CTA}>
           Build my report
           <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
         </button>
@@ -697,7 +697,7 @@ export default function LeadReport() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => go(`/build-package?${toQuery(picks, drops)}`)} className={GHOST}>
+                <button type="button" onClick={() => go(`/free-audit?${toQuery(picks, drops)}`)} className={GHOST}>
                   <Pencil size={14} aria-hidden="true" />
                   Edit answers
                 </button>

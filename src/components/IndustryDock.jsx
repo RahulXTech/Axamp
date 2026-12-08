@@ -138,10 +138,10 @@ export default function IndustryDock() {
       {svc.id === 'real-estate' ? (
       <a
         key="audit"
-        href="/build-package"
+        href="/free-audit"
         onClick={(e) => {
           e.preventDefault()
-          go('/build-package')
+          go('/free-audit')
         }}
         aria-label="Get your audit report"
         className="

@@ -303,11 +303,11 @@ export default function Hero() {
             {svc.id === 'real-estate' && (
             <a
               key={`audit-${svc.id}`}
-              href="/build-package"
+              href="/free-audit"
               style={swap(330)}
               onClick={(e) => {
                 e.preventDefault()
-                go('/build-package')
+                go('/free-audit')
               }}
               className="
                 hero-audit

@@ -5,11 +5,12 @@
  * the visitor saw.
  *
  * The "Find the reason" form sends the link in `message` as
- *   "Report link: https://axamp.com/build-package/report?who=…&project=…&ticket=…&platform=…&leads=…&funnel=30-14-11-30-11"
+ *   "Report link: https://axamp.com/free-audit/report?who=…&project=…&ticket=…&platform=…&leads=…&funnel=30-14-11-30-11"
  */
 import { fromQuery, funnelSteps, report as buildReport } from '../../../src/data/packageBuilder.js'
 
-const REPORT_PATH = /\/build-package\/report\/?$/
+// /build-package/report is the page's old address: still accepted
+const REPORT_PATH = /\/(free-audit|build-package)\/report\/?$/
 const URL_IN_TEXT = /https?:\/\/[^\s<>"']+/g
 const PICK_KEYS = ['category', 'project', 'ticket', 'platform', 'leads']
 const QUERY_KEYS = ['who', 'project', 'ticket', 'platform', 'leads', 'funnel']

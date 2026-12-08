@@ -1,4 +1,4 @@
-// ─── Build your own package (/build-package) ────────────────────────────
+// ─── Build your own package (/free-audit) ────────────────────────────
 // The visitor answers five questions — who they are, the project type,
 // the ticket size, the platform they want leads from and how many leads a
 // day they want — and gets a result:

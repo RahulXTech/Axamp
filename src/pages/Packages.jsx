@@ -540,10 +540,10 @@ export default function Packages() {
           </p>
           <a
             data-slide="up"
-            href="/build-package"
+            href="/free-audit"
             onClick={(e) => {
               e.preventDefault()
-              go('/build-package')
+              go('/free-audit')
             }}
             className="group mx-auto mt-6 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-[rgba(83,247,251,0.3)] bg-[rgba(83,247,251,0.06)] px-5 py-3 text-center text-[14px] text-white/80 transition-colors hover:border-[rgba(83,247,251,0.6)] hover:bg-[rgba(83,247,251,0.1)]"
           >
@@ -586,10 +586,10 @@ export default function Packages() {
             <p className="mt-2 text-[15.5px] text-[var(--muted)]">Build your own package — pick your project and lead target, and see your budget instantly.</p>
           </div>
           <a
-            href="/build-package"
+            href="/free-audit"
             onClick={(e) => {
               e.preventDefault()
-              go('/build-package')
+              go('/free-audit')
             }}
             className="group relative inline-flex h-13 items-center gap-2 rounded-full bg-[linear-gradient(135deg,#9dfcfd_0%,var(--cyan)_45%,#2bd4dc_100%)] px-6 py-3.5 font-[family-name:var(--font-display)] text-[15px] font-[700] text-[var(--navy)] shadow-[0_0_30px_-8px_rgba(83,247,251,0.8)] transition-transform duration-300 hover:-translate-y-0.5"
           >

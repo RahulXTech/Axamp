@@ -275,7 +275,7 @@ describe('worker', () => {
 
   it('a contact enquiry that mentions an audit or links to the site never gets a PDF or an email', async () => {
     const http = fakeHttp({ [RESEND]: [{ body: { id: 're_x' } }] })
-    const contact = await newLead({ ...contactBody(), message: 'Please send me a lead leakage audit report. I saw https://axamp.com/build-package and https://axamp.com/contact?who=developer' })
+    const contact = await newLead({ ...contactBody(), message: 'Please send me a lead leakage audit report. I saw https://axamp.com/free-audit and https://axamp.com/contact?who=developer' })
     expect(contact.kind).toBe('contact')
     expect(contact.automation).toMatchObject({ pdfStatus: 'not_required', emailStatus: 'not_required' })
     expect(await once()).toMatchObject({ processed: 0 })

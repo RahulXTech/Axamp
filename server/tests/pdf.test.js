@@ -292,7 +292,7 @@ describe('PDF service and admin API', () => {
   it('refuses contact leads and incomplete audits', async () => {
     const contact = await newLead(contactBody())
     await expect(generateReport(contact)).rejects.toBeInstanceOf(ReportNotPossibleError)
-    const broken = await newLead({ ...auditBody(), message: 'Report link: https://axamp.com/build-package/report?who=developer' })
+    const broken = await newLead({ ...auditBody(), message: 'Report link: https://axamp.com/free-audit/report?who=developer' })
     await expect(generateReport(broken)).rejects.toBeInstanceOf(ReportNotPossibleError)
     expect(await GeneratedReport.countDocuments()).toBe(0)
   })

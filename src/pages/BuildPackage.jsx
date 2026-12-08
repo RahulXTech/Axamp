@@ -434,7 +434,7 @@ export default function BuildPackage() {
   }
 
   // Only reachable once every question is answered
-  const getReport = () => go(`/build-package/report?${toQuery(picks, drops)}`)
+  const getReport = () => go(`/free-audit/report?${toQuery(picks, drops)}`)
 
   const onSubmit = (e) => {
     e.preventDefault()

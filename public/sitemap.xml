@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Pages to index on https://axamp.com/ — one per public route in src/App.jsx.
-  Left out on purpose: /build-package/report (built from query parameters),
+  Left out on purpose: /free-audit/report (built from query parameters),
   /real-estate (redirects to /) and unknown paths (the 404 page).
   Add a page here when you add its route.
 -->
@@ -22,7 +22,7 @@
     <loc>https://axamp.com/packages</loc>
   </url>
   <url>
-    <loc>https://axamp.com/build-package</loc>
+    <loc>https://axamp.com/free-audit</loc>
   </url>
   <url>
     <loc>https://axamp.com/about</loc>
