@@ -228,7 +228,7 @@ function Comparison({ section }) {
         <table role="table" className="w-full table-fixed border-collapse text-center max-[640px]:block">
           <thead role="rowgroup" className="max-[640px]:block">
             <tr role="row" className="max-[640px]:grid max-[640px]:grid-cols-3">
-              <th role="columnheader" scope="col" className="w-[31%] bg-[#162139] px-8 py-7 text-left align-middle text-[20px] font-semibold text-white max-[640px]:sr-only">
+              <th role="columnheader" scope="col" className={`${DISPLAY} w-[31%] bg-[#162139] px-8 py-7 text-left align-middle text-[clamp(1.3rem,2vw,1.65rem)] font-bold tracking-[-0.01em] text-white max-[640px]:sr-only`}>
                 Services
               </th>
               {section.cards.map((card, i) => {
@@ -241,9 +241,9 @@ function Comparison({ section }) {
                     style={TONES[i]}
                     className="border-l border-white/[0.08] bg-[linear-gradient(135deg,var(--head),var(--head-2))] px-2 py-7 align-middle font-normal max-[640px]:flex max-[640px]:flex-col max-[640px]:justify-between max-[640px]:px-1.5 max-[640px]:py-4 max-[640px]:first-of-type:border-l-0"
                   >
-                    <span className="block text-[19px] font-semibold leading-[1.25] text-[var(--a)] max-[900px]:text-[16px] max-[640px]:text-[14px]">{plan.name}</span>
+                    <span className="block text-[clamp(1.1rem,1.75vw,1.5rem)] font-semibold leading-[1.25] text-[var(--a)] max-[640px]:text-[14px]">{plan.name}</span>
                     <span className="block">
-                      <span className={`${DISPLAY} mt-2 block font-[800] leading-[1.2] tracking-[-0.02em] text-white ${plan.fee ? 'text-[clamp(1.3rem,2.5vw,2.1rem)] max-[640px]:text-[clamp(0.95rem,4.5vw,1.35rem)]' : 'text-[17px] max-[640px]:text-[14px]'}`}>
+                      <span className={`${DISPLAY} mt-2 block font-[800] leading-[1.2] tracking-[-0.02em] text-white ${plan.fee ? 'text-[clamp(1.15rem,1.8vw,1.6rem)] max-[640px]:text-[clamp(0.95rem,4.5vw,1.25rem)]' : 'text-[clamp(1rem,1.4vw,1.2rem)] max-[640px]:text-[14px]'}`}>
                         {plan.fee ? inr(plan.fee) : 'Price on request'}
                       </span>
                       {plan.fee && <span className="mt-1 block text-[15px] text-[#b3bdd6] max-[640px]:text-[13px]">per month</span>}
