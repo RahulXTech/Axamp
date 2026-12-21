@@ -61,8 +61,8 @@ export const plotTicketSizes = [
 export const ticketsFor = (project) =>
   project?.id === 'plot' ? plotTicketSizes : ticketSizes.filter((t) => !t.notFor?.includes(project?.id))
 
-// Where the visitor wants their leads from. Google Ads only comes with
-// Full Ads, so picking it steers the suggested package there.
+// Where the visitor wants their leads from. Picking Google Ads
+// steers the suggested package to Meta + Google Ads.
 // `cplFactor` raises the cost per lead; `cplStep` rounds it up to a round number.
 // `visitBoost` multiplies the site visits against Meta Ads (Google buyers are
 // already searching): `[everyday, commercial or ₹2Cr+ luxury]`.
@@ -295,7 +295,7 @@ export function cplFor(ticket, project, platform) {
 }
 
 // Plots and everyday residential → Meta Ads; commercial, ₹2Cr+ (luxury)
-// residential, or anyone who wants Google leads → Full Ads
+// residential, or anyone who wants Google leads → Meta + Google Ads
 export const recommendedAds = (project, ticket, platform) =>
   platform.id === 'google' || project.id === 'commercial' || (project.id === 'residential' && ticket.luxury) ? 'full-ads' : 'meta-ads'
 

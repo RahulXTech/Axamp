@@ -15,7 +15,7 @@ import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 
 // The home page ships in the first download; the others load when visited
-// (Packages and the report also bring Framer Motion, which home doesn't use).
+// (the report also brings Framer Motion, which home doesn't use).
 const Services = lazyPage(() => import('./pages/Services'))
 const Packages = lazyPage(() => import('./pages/Packages'))
 const BuildPackage = lazyPage(() => import('./pages/BuildPackage'))

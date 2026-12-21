@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------
    A short page opening for pages where the content below is the point
-   (Packages, Build Package) — a badge, a one-line title and one line of
+   (Get Audit) — a badge, a one-line title and one line of
    text, so the main content starts on the first screen. PageHero is
    the tall version for the other inner pages.
 
